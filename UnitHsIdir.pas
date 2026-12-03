@@ -36,7 +36,7 @@ var
  tStr,pStr,eStr:String;
 begin
   if Length(Str) <= 0 then Exit;
-  if pOne = 0 then Exit;
+  if (pOne < 1) or (pTwo < pOne) or (pOne > Length(Str)) then Exit;
   eSTr := Str;
   for I := 1 To Length(eStr) do
   begin
@@ -92,6 +92,7 @@ var
  exstr,fstr:string;
  label pBreak;
 begin
+ fstr := fullpath;
  for i := length(fullpath) downto 1 do
   begin
     exstr := copyex(fullpath , i , length(fullpath));
@@ -107,16 +108,18 @@ end;
 
 function ExtractRoot(const fullpath:string):string;
 var
- i:integer;
- label pBreak;
+ i,rootlen:integer;
 begin
- for i := 0 to length(fullpath) do
+ rootlen := length(fullpath);
+ for i := 1 to length(fullpath) do
   begin
    if (fullpath[i] = '\') or (fullpath[i] = '/') then
-   goto pBreak;
+   begin
+     rootlen := i;
+     Break;
+   end;
   end;
- pBreak :
- Result := copyex(fullpath , 0 , i);
+ Result := copyex(fullpath , 0 , rootlen);
 end;
 
 function ExtractFileExt(const fullpath:string):string;
@@ -125,12 +128,16 @@ var
  tmpstr,exstr:string;
  label pBreak,SetResult;
 begin
+ result := '';
  for i := length(fullpath) downto 1 do
   begin
+    if (fullpath[i] = '\') or (fullpath[i] = '/') then
+      Exit;
     if fullpath[i] <> '.' then
     tmpstr := tmpstr + fullpath[i]
     else goto pBreak;
   end;
+  Exit;
  pBreak :
   for i := length(tmpstr) downto 1 do
    begin
@@ -147,8 +154,12 @@ begin
 end;
 
 function StrToInt(sTr:string):integer;
+var
+  code:integer;
 begin
-  val(sTr, result , result);
+  val(sTr, result , code);
+  if code <> 0 then
+    result := 0;
 end;
 
 function StrToInt64(str:string):int64;
@@ -208,7 +219,10 @@ begin
     end;
   end;
   SetF :
-  Result := CopyEx(str , b , c);
+  if (b = 0) or (c = 0) then
+    Result := ''
+  else
+    Result := CopyEx(str , b , c);
 end;
 
 function TrimLeft(str:string):string;
@@ -230,7 +244,10 @@ begin
     end;
   end;
  GetB :
- Result := CopyEx(str , b , length(str));
+ if b = 0 then
+   Result := ''
+ else
+   Result := CopyEx(str , b , length(str));
 end;
 
 function TrimRight(str:string):string;
@@ -252,7 +269,10 @@ begin
     end;
   end;
  GetC :
- Result := CopyEx(str , 0 , C);
+ if c = 0 then
+   Result := ''
+ else
+   Result := CopyEx(str , 0 , C);
 end;
 
 function TrimEx(str:string):string;
@@ -265,9 +285,14 @@ var
  i:integer;
  fstr,tstr:string;
 begin
+ if sChr = '' then
+ begin
+   result := pMainStr;
+   Exit;
+ end;
  for i := 1 to length(pMainStr) do
   begin
-    if (pMainStr[i] <> sChr) then
+    if (pMainStr[i] <> sChr[1]) then
     tstr := pMainStr[i] else
     tstr := dChr;
     fstr := fstr + tstr;
@@ -284,8 +309,11 @@ begin
   h := createfile(pchar(lpFile),generic_read,file_share_read , nil , open_existing , file_attribute_normal , 0);
   if h <> invalid_handle_value then
    begin
-     setlength(result  , getfilesize(h , nil));
-     readfile(h , result[1], getfilesize(h , nil) , rbyte , nil);
+     if getfilesize(h , nil) > 0 then
+     begin
+       setlength(result  , getfilesize(h , nil));
+       readfile(h , result[1], getfilesize(h , nil) , rbyte , nil);
+     end;
      closehandle(h);
    end;
 end;
@@ -299,7 +327,8 @@ begin
   h := createfile(pchar(lpfile), generic_write, file_share_write , nil , create_new, file_attribute_normal , 0);
   if h <> invalid_handle_value then
    begin
-     writefile(h , mainstr[1] , length(mainstr) , wbyte , nil);
+     if mainstr <> '' then
+       writefile(h , mainstr[1] , length(mainstr) , wbyte , nil);
      result := closehandle(h);
    end;
 end;
